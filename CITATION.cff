@@ -9,7 +9,7 @@ version: 1.0.1
 date-released: 2026-12-26
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.25667271
-    description: "Archived release v1.0.0"
+    value: 10.5281/zenodo.25669206
+    description: "Archived release v1.0.1"
 repository-code: "https://github.com/hamamh66/jeffery-hamel-wall-check"
 license: MIT

@@ -1,6 +1,6 @@
 # Jeffery–Hamel wall traction calculator
 
-H. Hamam · v1.0.1 · [Zenodo](https://doi.org/10.5281/zenodo.25667271)
+H. Hamam · v1.0.1 · [Zenodo](https://doi.org/10.5281/zenodo.25669206)
 
 [Download the calculator](https://github.com/hamamh66/jeffery-hamel-wall-check/raw/refs/heads/main/index.html) and open index.html in a browser. No installation, external scripts or network access is needed. If your browser shows source text, save the file first. The archived ZIP includes the same file.
 
