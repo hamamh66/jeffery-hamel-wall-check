@@ -3,8 +3,10 @@ from math import pi, sin, cos, sqrt
 from pathlib import Path
 import csv
 
-def certificate(left, center, right, angle, target, radius, reynolds, magnetic, bound):
-    """angle in radians. Equation 18 with derivatives in normalized x."""
+def certificate(left, center, right, angle, target, radius, reynolds, magnetic, bound, law=18):
+    """angle in radians, derivatives in normalized x.
+    law=18: stated boundary condition, Eq. (18). law=28: training penalty, Eq. (28),
+    which carries an extra factor alpha in the velocity term."""
     a = angle
     mean = (left + right)/2
     delta = mean - center
@@ -14,8 +16,9 @@ def certificate(left, center, right, angle, target, radius, reynolds, magnetic, 
     if B and abs(A/(2*B)) <= bound:
         values.append(primitive(-A/(2*B)))
     tolerance = (max(values)-min(values))/4
-    wanted = (-2*radius**2*target*sin(a)-2*mean*sin(2*a))/cos(2*a)
-    traction = lambda slope: -(2*mean*sin(2*a)+cos(2*a)*slope)/(2*radius**2*sin(a))
+    k = a if law == 28 else 1
+    wanted = (-2*radius**2*target*sin(a)-2*k*mean*sin(2*a))/cos(2*a)
+    traction = lambda slope: -(2*k*mean*sin(2*a)+cos(2*a)*slope)/(2*radius**2*sin(a))
     slopes = [2*delta-tolerance,2*delta+tolerance]
     return slopes, sorted(map(traction,slopes)), wanted, 6*max(0,abs(wanted-2*delta)-tolerance)
 
@@ -53,7 +56,8 @@ def reconstruct(a,n,data):
     assert abs(out[-1]-data[-1][1])<1e-11
     err=max(abs(out[i]-data[i+10][1]) for i in range(1,10))
     t=-(2*out[-1]*sin(2*a)+cos(2*a)*v)/(8*sin(a))
-    return v,t,err
+    t28=-(2*a*out[-1]*sin(2*a)+cos(2*a)*v)/(8*sin(a))
+    return v,t,t28,err
 
 def main():
     with Path(__file__).with_name('profile.csv').open() as inp:
@@ -65,15 +69,19 @@ def main():
         endpoints = [data[i][j] for i in (0,10,20)]
         for angle in (a,-2):
             result=certificate(*endpoints,angle,.5,2,.1,10,1)
-            print(('RK4' if j==1 else 'AG-QPSO'),angle,result)
+            print(('RK4' if j==1 else 'AG-QPSO'),'Eq. (18)',angle,result)
             if angle==a:
                 assert result[3]>.15
+            result28=certificate(*endpoints,angle,.5,2,.1,10,1,law=28)
+            print(('RK4' if j==1 else 'AG-QPSO'),'Eq. (28)',angle,result28)
+            if angle==a:
+                assert result28[1][0]<.5<result28[1][1] and result28[3]==0
     for angle in (a,-2):
         for n in (100,400,1600):
-            v,t,err=reconstruct(angle,n,data)
-            print('radians, steps, slope, traction, max withheld error',angle,n,v,t,err)
+            v,t,t28,err=reconstruct(angle,n,data)
+            print('radians, steps, slope, traction Eq. (18), traction Eq. (28), max withheld error',angle,n,v,t,t28,err)
             if angle==a:
-                assert err<4.1e-9 and abs(t-.3943300083)<1e-9
+                assert err<4.1e-9 and abs(t-.3943300083)<1e-9 and abs(t28-.5)<2e-7
     # Constant exact solution, and the same solution with an imposed traction shift.
     const=.2
     exact=-2*const*cos(a)/4

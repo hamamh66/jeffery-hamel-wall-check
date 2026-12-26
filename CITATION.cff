@@ -5,8 +5,11 @@ type: software
 authors:
   - family-names: Hamam
     given-names: H.
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-26
-doi: 10.5281/zenodo.25667271
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25667271
+    description: "Archived release v1.0.0"
 repository-code: "https://github.com/hamamh66/jeffery-hamel-wall-check"
 license: MIT
