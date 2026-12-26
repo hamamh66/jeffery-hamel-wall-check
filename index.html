@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jeffery–Hamel wall traction calculator</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#132f41;background:#f2f5f4;margin:0}main{max-width:1030px;margin:auto;padding:28px 4%}header{border-top:5px solid #117567;padding-top:15px}small,b,label{font-size:13px;font-weight:650}small,a{color:#126b62}h1{font: bold clamp(29px,4vw,43px) Georgia;margin:10px 0}h2{font-size:20px;margin:0 0 8px}p{margin:8px 0 15px}button,input{font:inherit;border:1px solid #99b4b6;border-radius:6px;padding:8px 11px;background:white;color:inherit}button{cursor:pointer;margin:4px 4px 4px 0;font-size:14px}button:hover,button:first-child{background:#115e56;color:white}article,section,details{background:white;border:1px solid #d2dedb;padding:19px;border-radius:8px;margin:15px 0}article{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}input{display:block;width:100%;font-variant-numeric:tabular-nums;margin-top:5px}summary{cursor:pointer;font-weight:650}#status{color:#9e3d20}#bar{position:relative;margin:48px 5% 38px;height:14px;background:#e5edee}#band,#pin{position:absolute;height:100%;background:#00796b}#pin{height:32px;top:-9px;width:3px;background:#9e3d20}#pin b,#band b{position:absolute;white-space:nowrap;left:50%;transform:translateX(-50%);top:-24px}#band b{top:19px}#proof{white-space:pre-wrap;font:14px/1.7 ui-monospace,monospace}footer{font-size:13px;margin:20px 0} @media(max-width:600px){article{grid-template-columns:1fr 1fr}#bar{margin-left:11%;margin-right:11%}#band b{font-size:11px}}@media print{button{display:none}section,article{break-inside:avoid}*{print-color-adjust:exact}main{padding:0}}
+</style><main>
+<header><small>H. HAMAM &nbsp; / &nbsp; RESEARCH SOFTWARE &nbsp; / &nbsp; 1.0.0</small><h1>Can the walls sustain the specified traction?</h1>
+<p>Check three velocities against the Jeffery–Hamel momentum equation and the two wall conditions. All calculations run locally. Start with Table 2, then change the traction or try the exact control.</p></header>
+<nav><button onclick="preset(0)">Table 2 · RK4</button><button onclick="preset(1)">Table 2 · AG-QPSO</button><button onclick="preset(2)">Exact constant flow</button><button onclick="preset(3)">−2 radians</button><button onclick="window.print()">Print result</button></nav>
+<article id="params"></article>
+<section aria-live="polite"><small id="mode"></small><h2 id="status"></h2><div id="bar"><div id="band"><b id="range"></b></div><div id="pin"><b id="target"></b></div></div>
+<p id="summary"></p><div id="proof"></div></section>
+<details open><summary>How to interpret the test</summary>
+<p>Assume a smooth profile on [−1,1] with |F| ≤ B throughout, the same prescribed radial traction at both walls, and primes with respect to x = θ/α. The full-interval bound is an assumption. Three samples cannot verify it. The default B = 1 is nearly five times the largest tabulated velocity. No symmetry or monotonicity is required.</p>
+<p>Green shows the necessary interval for the common traction. The vertical marker is the requested value. An outside result excludes an exact solution under these assumptions. An inside result is inconclusive. For a profile meeting both wall laws exactly, the residual floor bounds the maximum absolute differential-equation residual on the continuous interval, independent of training loss.</p>
+<p>Set the target to 0.39433 with the RK4 preset. Then switch to −2 radians. The necessary test becomes much less restrictive for radians. The separate RK4 replay below checks the angle against nine interior values. The constant control checks the momentum equation and traction only.</p></details>
+<details><summary>Derivation and rounding check</summary>
+<p>Define G(f) = (M−4)α²f − Re αf², D = [F(1)+F(−1)]/2 − F(0), and R = F‴ − dG(F)/dx. Apply the weight w(s) = s(1−s) to each outward profile F(±s), 0 ≤ s ≤ 1. After integration by parts, the center slopes cancel on averaging. The difference between mean outward wall slope and 2D is bounded by osc(G)/4 + max|R|/6, since each sign of w′ has integral magnitude 1/4 and ∫w = 1/6.</p>
+<p>Extrema of G on [−B,B] occur at the endpoints or the interior vertex. Transform the two slope endpoints with Eq. (18) using mean wall velocity. For default parameters, varying each velocity independently by at most 0.000001 changes either traction limit by less than 0.000015. This test does not establish the code or units actually used in the original study.</p></details>
+<details><summary>Independent symmetric RK4 replay · fixed Table 2 inputs</summary><p>Impose F(0) = 0.134914522, F′(0) = 0 and F(1) = 0.204336350. Fit the constant of integration by bisection. Traction and all nine interior values on the right half are withheld. This panel uses the original data regardless of edits above.</p><button onclick="replay()">Run both angles</button><p id="replayText"></p></details>
+<footer>Data transcribed from A. Jamal et al., <a href="https://doi.org/10.1016/j.sciaf.2026.e03849">Scientific African 35, e03849</a>, Eqs. (10), (18) and Table 2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Software by H. Hamam · MIT · <a href="https://github.com/hamamh66/jeffery-hamel-wall-check">Source</a> · <a href="https://doi.org/10.5281/zenodo.25667271">Archive</a></footer></main>
+<script>
+const $=id=>document.getElementById(id), {sin,cos,abs,min,max,PI}=Math;
+const labels=['Left wall F(−1)','Center F(0)','Right wall F(1)','Half-angle α (degrees)','Requested traction','Bound B on |F|','Radius r','Reynolds number Re','Magnetic parameter M'];
+$('params').innerHTML=labels.map((s,i)=>'<label>'+s+'<input type="number" step="any" id="p'+i+'"></label>').join('');
+function preset(k){
+ let a=[.20433629,.134914522,.20433635,-2,.5,1,2,.1,10];
+ if(k===1)a.splice(0,3,.204336252,.134914507,.204336368);
+ if(k===2){a.fill(.2,0,3);a[4]=-.1*cos(PI/90)}
+ if(k===3)a[3]=-360/PI;
+ a.forEach((v,i)=>$('p'+i).value=v);
+ $('mode').textContent=['TABLE 2  /  RK4','TABLE 2  /  AG-QPSO','CONTROL  /  CONSTANT FLOW','ANGLE TEST  /  −2 RADIANS'][k];update()
+}
+function evaluateWall([l,c,r,d,t,b,h,re,m]){
+ let a=d*PI/180,u=(l+r)/2,A=(m-4)*a*a,K=-a*re,G=x=>A*x+K*x*x;
+ let vals=[G(-b),G(b)];if(K&&abs(A/(2*K))<=b)vals.push(G(-A/(2*K)));
+ let z=(max(...vals)-min(...vals))/4,s=2*(u-c),p=(-2*h*h*sin(a)*t-2*u*sin(2*a))/cos(2*a);
+ let T=v=>-(2*u*sin(2*a)+v*cos(2*a))/(2*h*h*sin(a));
+ return [s-z,s+z,p,min(T(s-z),T(s+z)),max(T(s-z),T(s+z)),6*max(0,abs(p-s)-z)]
+}
+function update(){
+ const v=labels.map((_,i)=>$('p'+i).valueAsNumber),[l,c,r,d,t,b,h,re,m]=v,a=d*PI/180;
+ const bad=v.some(x=>!Number.isFinite(x)||abs(x)>1e4)||h<.001||b<=0||b<max(abs(l),abs(c),abs(r))||re<0||m<0||abs(sin(a))<1e-7||abs(cos(2*a))<1e-7;
+ $('bar').hidden=bad;
+ if(bad){$('status').textContent='Check the inputs';$('summary').textContent='Fill every field. Use r ≥ 0.001, nonnegative Re and M, a positive bound covering all samples and magnitudes ≤ 10,000. Avoid singular angles with sin α or cos 2α close to zero.';$('proof').textContent='';return}
+ const [lo,hi,p,L,H,f]=evaluateWall(v),fmt=x=>x.toFixed(6);
+ let out=t<L-1e-10||t>H+1e-10;
+ $('status').textContent=out?'Outside the necessary traction interval':'No exclusion by this test';
+ $('status').style.color=out?'#953419':'#146058';
+ let left=min(L,t),span=max(1e-9,max(H,t)-left),pos=x=>12+76*(x-left)/span;
+ $('band').style.left=pos(L)+'%';$('band').style.width=max(.35,pos(H)-pos(L))+'%';$('pin').style.left=pos(t)+'%';
+ $('range').textContent='Allowed by bound';$('target').textContent='Target '+Number(t.toPrecision(6));
+ $('summary').textContent='Necessary interval  ['+fmt(L)+', '+fmt(H)+']. '+(out?'The target lies '+fmt(max(L-t,t-H))+' beyond the nearest limit.':'An exact solution still requires verification.');
+ $('proof').textContent='Mean outward slope interval  ['+fmt(lo)+', '+fmt(hi)+']\nSlope required by the walls  '+fmt(p)+'\nContinuous residual floor    '+fmt(f)
+}
+function replay(){
+ const data=[.134914522,.135608263,.137689542,.14115853,.146015516,.152260902,.159895212,.168919085,.179333285,.191138702,.20433635];
+ function shoot(a){
+ let h=.0025,lo=0,hi=.2,v,f,err;
+ for(let i=0;i<49;i++){
+ f=data[0];v=0;err=0;let b=(lo+hi)/2,C=b-6*a*a*f+.1*a*f*f,g=x=>6*a*a*x-.1*a*x*x+C;
+ for(let j=1;j<=400;j++){
+ let k=g(f),w=v+h*k/2,k2=g(f+h*v/2),z=v+h*k2/2,k3=g(f+h*w/2),y=v+h*k3,k4=g(f+h*z);
+ f+=h*(v+2*w+2*z+y)/6;v+=h*(k+2*k2+2*k3+k4)/6;
+ if(j%40===0&&j<400)err=max(err,abs(f-data[j/40]))
+ }
+ if(f>data[10])hi=b;else lo=b
+ }
+ return 'traction '+(-(2*f*sin(2*a)+cos(2*a)*v)/(8*sin(a))).toFixed(9)+', maximum interior error '+err.toExponential(4)
+ }
+ $('replayText').textContent='−2° gives '+shoot(-PI/90)+'.  −2 radians gives '+shoot(-2)+'.'
+}
+$('params').oninput=()=>{$('mode').textContent='CUSTOM INPUTS';update()};preset(0)
+</script></html>

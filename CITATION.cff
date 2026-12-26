@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite the archived version of this software."
+title: "Jeffery–Hamel wall traction calculator"
+type: software
+authors:
+  - family-names: Hamam
+    given-names: H.
+version: 1.0.0
+date-released: 2026-12-26
+doi: 10.5281/zenodo.25667271
+repository-code: "https://github.com/hamamh66/jeffery-hamel-wall-check"
+license: MIT
